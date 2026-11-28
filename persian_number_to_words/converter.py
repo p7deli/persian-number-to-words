@@ -50,6 +50,7 @@ def number_to_words(
     lang: LangType = "fa",
     currency: Optional[str] = None,
     mode: Literal["normal", "financial"] = "normal",
+    show_currency: bool = True,
 ) -> NumberResult:
 
     number = normalize_input(number)
@@ -87,20 +88,27 @@ def number_to_words(
             decimal_value = int(round((number - int(number)) * 100))
 
         decimal_words = _three_digit_to_words(decimal_value, lang)
+        currency_text = f" {currency}" if currency and show_currency else ""
         if lang == "fa":
-            words = f"{words} {currency or ''} و {decimal_words} ریال"
+            words = f"{words}{currency_text} و {decimal_words} ریال"
         else:
-            words = f"{words} {currency or ''} and {decimal_words} cents"
+            words = f"{words}{currency_text} and {decimal_words} cents"
     else:
         if has_decimal:
             if lang == "fa":
-                decimal_words = " ".join(ONES_FA[int(d)] for d in decimal_text)
+                decimal_words = " ".join(
+                    "صفر" if int(d) == 0 else ONES_FA[int(d)]
+                    for d in decimal_text
+                )
                 words += f" ممیز {decimal_words}"
             else:
-                decimal_words = " ".join(ONES_EN[int(d)] for d in decimal_text)
+                decimal_words = " ".join(
+                    "zero" if int(d) == 0 else ONES_EN[int(d)]
+                    for d in decimal_text
+                )
                 words += f" point {decimal_words}"
 
-    if currency and mode != "financial":
+    if currency and mode != "financial" and show_currency:
         words += f" {currency}"
 
     if negative:

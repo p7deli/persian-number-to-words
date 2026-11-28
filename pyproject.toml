@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "persian-number-to-word"      # اسم پکیج در PyPI
 version = "1.1.0"                     # شماره نسخه
-description = "تبدیل اعداد به حروف فارسی بدون محدودیت"
+description = "تبدیل عدد به حروف فارسی و انگلیسی و تبدیل حروف عددی به عدد"
 readme = "README.md"
 authors = [{ name = "Poriya", email = "poria.dell7@gmail.com" }]
 license = { text = "MIT" }
@@ -19,5 +19,9 @@ requires-python = ">=3.6"
 [project.urls]
 Homepage = "https://github.com/p7deli/persian-number-to-word"
 
+[project.scripts]
+pnum = "persian_number_to_words.cli:main"
+
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["."]
+include = ["persian_number_to_words*"]

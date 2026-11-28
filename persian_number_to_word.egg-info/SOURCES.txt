@@ -1,0 +1,16 @@
+README.md
+licence
+pyproject.toml
+persian_number_to_word.egg-info/PKG-INFO
+persian_number_to_word.egg-info/SOURCES.txt
+persian_number_to_word.egg-info/dependency_links.txt
+persian_number_to_word.egg-info/entry_points.txt
+persian_number_to_word.egg-info/top_level.txt
+persian_number_to_words/__init__.py
+persian_number_to_words/cli.py
+persian_number_to_words/constants.py
+persian_number_to_words/converter.py
+persian_number_to_words/models.py
+persian_number_to_words/utils.py
+persian_number_to_words/words_parser.py
+tests/test_basic.py
