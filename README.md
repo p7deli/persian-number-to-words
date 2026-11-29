@@ -13,22 +13,6 @@
 - رابط خط فرمان با نام `pnum`
 - جداکنندهٔ سه‌رقمی در مقدار قالب‌بندی‌شده
 
-## نصب
-
-نام توزیع در تنظیمات پروژه `persian-number-to-word` است:
-
-```bash
-pip install persian-number-to-word
-```
-
-برای نصب نسخهٔ محلی در حالت توسعه:
-
-```bash
-git clone https://github.com/p7deli/persian-number-to-word.git
-cd persian-number-to-word
-pip install -e .
-```
-
 ## استفادهٔ سریع
 
 ```python
@@ -241,7 +225,7 @@ result.save("result.json")  # فایل UTF-8 با تورفتگی پیش‌فرض
 
 ## خط فرمان
 
-بعد از نصب پکیج، مقدار را به فرمان `pnum` بدهید:
+اگر فرمان `pnum` در محیط شما در دسترس است، مقدار را مستقیماً به آن بدهید:
 
 ```bash
 pnum 123456
@@ -364,11 +348,9 @@ python examples/tkinter_demo.py
 
 ## اجرای تست‌ها
 
-در نصب توسعه، ابتدا `pytest` را نصب و سپس تست‌ها را اجرا کنید:
+برای اجرای تست‌ها، از ریشهٔ پروژه اجرا کنید:
 
 ```bash
-pip install -e .
-pip install pytest
 pytest
 ```
 
