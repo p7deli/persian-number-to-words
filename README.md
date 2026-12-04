@@ -1,19 +1,25 @@
 # Persian Number To Words
 
-کتابخانهٔ پایتون برای تبدیل عدد به حروف فارسی یا انگلیسی. خروجی علاوه بر متن خوانا، مقدار عددی قالب‌بندی‌شده و اطلاعات زبان و واحد پول را هم نگه می‌دارد و می‌تواند به صورت JSON ذخیره شود.
+یک کتابخانهٔ پایتون برای تبدیل دوطرفهٔ عدد به حروف فارسی یا انگلیسی و تبدیل حروف عددی به عدد قالب‌بندی‌شده. این پروژه خروجی ساختاریافته، سریال‌سازی JSON با پشتیبانی UTF-8، رابط خط فرمان و ویجت‌های اختیاری Tkinter ارائه می‌کند.
 
-## قابلیت‌ها
+## ویژگی‌ها
 
-- تبدیل عددهای صحیح، اعشاری، منفی و صفر
-- پشتیبانی از رقم‌های فارسی و انگلیسی در ورودی رشته‌ای
-- انتخاب زبان خروجی فارسی (`fa`) یا انگلیسی (`en`)
-- حالت معمول و حالت مالی برای بخش اعشاری
-- خروجی ساخت‌یافته از نوع `NumberResult`
-- تبدیل نتیجه به دیکشنری و JSON، یا ذخیرهٔ مستقیم آن در فایل UTF-8
-- رابط خط فرمان با نام `pnum`
-- جداکنندهٔ سه‌رقمی در مقدار قالب‌بندی‌شده
+- پشتیبانی از عددهای صحیح، اعشاری، منفی و صفر
+- پشتیبانی از رقم‌های فارسی، عربی و لاتین در ورودی
+- پشتیبانی از حروف عددی فارسی و انگلیسی
+- پشتیبانی از مقیاس‌های نام‌گذاری‌شده و fallback نمادین برای عددهای بسیار بزرگ
+- ارائهٔ حالت معمول و حالت مالی
+- انتخاب واحد پول و قابلیت نمایش یا مخفی‌سازی آن
+- خروجی ساختاریافته از نوع `NumberResult`
+- خروجی JSON، ذخیرهٔ UTF-8، CLI و ویجت‌های Tkinter
 
-## استفادهٔ سریع
+## سازگاری
+
+- پایتون ۳٫۱۰ یا بالاتر
+- برای هستهٔ تبدیل و CLI به پکیج شخص ثالث نیازی نیست
+- برای استفاده از ویجت‌های رابط گرافیکی باید Tkinter در سیستم در دسترس باشد
+
+## مرور API
 
 ```python
 from persian_number_to_words import number_to_words
@@ -22,28 +28,70 @@ result = number_to_words(123456)
 
 print(result.formatted)
 # 123,456
+
 print(result.words)
 # صد و بیست و سه هزار و چهارصد و پنجاه و شش
+
+print(result.language)
+# fa
+
+print(result.currency)
+# None
 ```
 
-زبان پیش‌فرض فارسی است. برای خروجی انگلیسی مقدار `lang="en"` را بدهید:
+### تبدیل عدد به حروف
 
 ```python
-english = number_to_words(123456, lang="en")
-print(english.words)
-# one hundred twenty three thousand four hundred fifty six
+number_to_words(123456, lang="fa")
+number_to_words(123456, lang="en")
+number_to_words("۱۲۳۴۵۶")
+number_to_words("1,234,567")
+number_to_words(-2500, lang="en")
 ```
 
-هر فراخوانی یک نتیجه در زبان انتخاب‌شده برمی‌گرداند؛ برای داشتن هر دو زبان، عدد را یک بار برای هر زبان تبدیل کنید:
+نمونهٔ خروجی انگلیسی:
+
+```text
+one hundred twenty three thousand four hundred fifty six
+```
+
+ورودی‌های پشتیبانی‌شده شامل `int`، `float`، `Decimal` و رشتهٔ عددی هستند. مقدارهای بولی و انواع نامعتبر Python پذیرفته نمی‌شوند. رشته‌ها می‌توانند جداکنندهٔ هزارگان انگلیسی (`،` یا در کد `,`) یا فارسی (`٬`) داشته باشند. نقطهٔ اعشار باید `.` باشد. مقدارهای `NaN` و `Infinity` یا `-Infinity` پذیرفته نمی‌شوند.
+
+### اعشار و حالت مالی
+
+در حالت معمول، رقم‌های اعشار به‌صورت تکی پس از واژهٔ «ممیز» در فارسی یا `point` در انگلیسی خوانده می‌شوند:
 
 ```python
-persian = number_to_words(123456, lang="fa")
-english = number_to_words(123456, lang="en")
+number_to_words("1234.56", lang="en").words
+# one thousand two hundred thirty four point five six
 ```
 
-## تبدیل حروف به عدد
+حالت مالی از دو رقم اعشار و گردکردن `ROUND_HALF_UP` استفاده می‌کند:
 
-تابع `words_to_number` عبارت عددی فارسی یا انگلیسی را می‌خواند و یک رشتهٔ عددی با جداکنندهٔ هزارگان برمی‌گرداند:
+```python
+number_to_words("1.999", lang="en", mode="financial", currency="dollars")
+# formatted: "2.00"
+# words: "two dollars"
+
+number_to_words("12500.75", lang="en", mode="financial", currency="dollars")
+# twelve thousand five hundred dollars and seventy five cents
+```
+
+در حالت مالی، واحد جزء اعشار فارسی «ریال» و واحد جزء اعشار انگلیسی «cents» است. گردکردن قبل از ساخت واژه‌های عددی انجام می‌شود؛ بنابراین انتقال اعشار به عدد صحیح هم لحاظ می‌شود.
+
+### نمایش واحد پول
+
+```python
+number_to_words(5000, currency="تومان", show_currency=True).words
+# پنج هزار تومان
+
+number_to_words(5000, currency="تومان", show_currency=False).words
+# پنج هزار
+```
+
+وقتی واحد مخفی باشد، نام آن همچنان در `NumberResult.currency` برای سریال‌سازی یا رابط کاربری حفظ می‌شود.
+
+### تبدیل حروف به عدد
 
 ```python
 from persian_number_to_words import words_to_number
@@ -51,249 +99,111 @@ from persian_number_to_words import words_to_number
 words_to_number("صد و بیست و سه هزار و چهارصد و پنجاه و شش", lang="fa")
 # "123,456"
 
-words_to_number("one hundred and twenty three thousand four hundred fifty six", lang="en")
-# "123,456"
+words_to_number("one hundred and twenty three", lang="en")
+# "123"
 
-words_to_number("صد و بیست و سه هزار و چهارصد و پنجاه و شش", lang="fa", currency="تومان")
-# "123,456 تومان"
+words_to_number("minus one thousand point zero five", lang="en")
+# "-1,000.05"
 
 words_to_number(
-    "صد و بیست و سه هزار و چهارصد و پنجاه و شش",
+    "صد و بیست و سه هزار",
     lang="fa",
     currency="تومان",
     show_currency=False,
 )
-# "123,456"
+# "123,000"
 ```
 
-خروجی رشته است تا دقت اعداد بزرگ و صفرهای اعشاری حفظ شوند. اعداد منفی و اعشار در قالب معمولی هم پشتیبانی می‌شوند:
+نام واحد پول فقط در خروجی تبدیل معکوس به‌صورت پسوند اضافه می‌شود و هنگام `show_currency=True` فعال است. واژه‌های واحد پول مثل «تومان»، «ریال» یا `cents` هنوز بخشی از تجزیه‌گر حروف عددی نیستند.
+
+## نوع خروجی NumberResult
+
+تابع `number_to_words()` یک dataclass تغییرناپذیر برمی‌گرداند:
 
 ```python
-words_to_number("منفی یک هزار و دویست و سه ممیز صفر پنج", lang="fa")
-# "-1,203.05"
-
-words_to_number("minus one thousand two hundred three point zero five", lang="en")
-# "-1,203.05"
-```
-
-پارسر واژه‌های عددی و نام مرتبه‌های تعریف‌شده در همین کتابخانه را می‌پذیرد. عبارت مالی دارای واحدهایی مانند «تومان»، «ریال»، `dollars` یا `cents`، و نمایش نمادین مرتبه‌های بسیار بزرگ (`10^n`) در حال حاضر به عدد تبدیل نمی‌شوند.
-
-اگر ورودی با قالب انتخاب‌شده سازگار نباشد، `NumberWordsFormatError` (زیرکلاس `ValueError`) متن ورودی، علت خطا و نمونهٔ قالب صحیح را به همان زبان ارائه می‌کند:
-
-```python
-from persian_number_to_words import NumberWordsFormatError, words_to_number
-
-try:
-    value = words_to_number("صد و اشتباه", lang="fa")
-except NumberWordsFormatError as error:
-    print(error)  # راهنمای فارسی و نمونهٔ ورودی صحیح
-```
-
-در CLI نیز `--from-words` پیام راهنما را نمایش می‌دهد و با کد خروج غیرموفق تمام می‌شود تا ورودی قابل اصلاح باشد.
-
-## ورودی‌های پشتیبانی‌شده
-
-تابع `number_to_words` ورودی `int`، `float` یا رشتهٔ عددی می‌پذیرد. در رشته می‌توان از رقم‌های فارسی استفاده کرد؛ جداکنندهٔ کامای انگلیسی و جداکنندهٔ هزارگان فارسی `٬` نیز حذف می‌شوند. جداکنندهٔ اعشار نقطه است.
-
-```python
-number_to_words(1000)
-number_to_words(1234.56)
-number_to_words("123456")
-number_to_words("1,234,567")
-number_to_words("۱۲۳۴۵۶")
-number_to_words("۱۲٬۳۴۵.۶۷")
-```
-
-برای مقدار پولی دقیق، رشتهٔ اعشاری مانند `"12500.75"` انتخاب مناسبی است؛ در این صورت مقدار پیش از تبدیل از مسیر اعشاری عبور می‌کند.
-
-عددها به گروه‌های سه‌رقمی شکسته می‌شوند. برای مرتبه‌های تعریف‌شده، نام فارسی یا انگلیسی نمایش داده می‌شود؛ پس از آخرین نام موجود، مرتبه به شکل `10^n` (یا معادل فارسی آن) نشان داده می‌شود. بنابراین نام‌گذاری واژگانی برای مرتبه‌های بی‌نهایت تضمین نمی‌شود.
-
-## انتخاب زبان و واحد پول
-
-پارامتر `lang` یکی از `"fa"` یا `"en"` است:
-
-```python
-number_to_words(123456, lang="fa")
-number_to_words(123456, lang="en")
-```
-
-برای افزودن واحد پول به خروجی معمول، از `currency` استفاده کنید:
-
-```python
-result = number_to_words(5000, currency="تومان")
-print(result.words)
-# پنج هزار تومان
-```
-
-نام واحد پول رشته‌ای است و همان‌طور که داده شده به خروجی اضافه می‌شود.
-برای مخفی‌کردن واحد از متن خروجی، `show_currency=False` بدهید؛ مقدار واحد در فیلد `result.currency` باقی می‌ماند:
-
-```python
-result = number_to_words(5000, currency="تومان", show_currency=False)
-print(result.words)     # پنج هزار
-print(result.currency)  # تومان
-```
-
-همین گزینه در `words_to_number` هم قابل استفاده است. در حالت مالی، مخفی‌کردن واحد اصلی، واحد جزء اعشار مانند «ریال» یا `cents` را حذف نمی‌کند.
-
-## اعشار و حالت مالی
-
-در حالت `normal`، رقم‌های اعشار پس از واژهٔ «ممیز» در فارسی یا `point` در انگلیسی خوانده می‌شوند:
-
-```python
-number_to_words("1234.56", lang="fa").words
-# یک هزار و دویست و سی و چهار ممیز پنج شش
-
-number_to_words("1234.56", lang="en").words
-# one thousand two hundred thirty four point five six
-```
-
-در حالت `financial`، بخش اعشار به عنوان واحد خرد پولی خوانده می‌شود. در خروجی فارسی این واحد «ریال» و در خروجی انگلیسی «cents» است:
-
-```python
-result = number_to_words(
-    "12500.75",
-    currency="تومان",
-    mode="financial",
-)
-print(result)
-# 12,500.75
-# دوازده هزار و پانصد تومان و هفتاد و پنج ریال
-```
-
-نمونهٔ انگلیسی:
-
-```python
-result = number_to_words(
-    "12500.75",
-    lang="en",
-    currency="dollars",
-    mode="financial",
-)
-print(result.words)
-# twelve thousand five hundred dollars and seventy five cents
-```
-
-## اعداد منفی
-
-```python
-number_to_words(-2500).words
-# منفی دو هزار و پانصد
-
-number_to_words(-2500, lang="en").words
-# minus two thousand five hundred
-```
-
-## ساختار خروجی و ذخیره‌سازی
-
-تابع `number_to_words` یک شیء `NumberResult` برمی‌گرداند:
-
-```python
-result = number_to_words(123456, lang="fa")
+result = number_to_words(123456, lang="fa", currency="تومان")
 
 result.formatted  # "123,456"
-result.words      # "صد و بیست و سه هزار و چهارصد و پنجاه و شش"
+result.words      # "صد و بیست و سه هزار و چهارصد و پنجاه و شش تومان"
 result.language   # "fa"
-result.currency   # None
+result.currency   # "تومان"
 ```
 
-برای استفاده در API یا پردازش بیشتر، نتیجه را به دیکشنری تبدیل کنید:
+### دیکشنری و JSON
 
 ```python
 payload = result.to_dict()
+json_text = result.to_json(indent=2)
 ```
 
-برای JSON با حفظ مستقیم نویسه‌های فارسی:
+متد `to_json()` از `ensure_ascii=False` استفاده می‌کند؛ بنابراین نویسه‌های فارسی به شکل مستقیم حفظ می‌شوند.
+
+### ذخیره‌سازی UTF-8
 
 ```python
-json_text = result.to_json()
-result.save("result.json")  # فایل UTF-8 با تورفتگی پیش‌فرض دو فاصله
+result.save("result.json")
 ```
 
-`to_json(indent=2)` یک رشتهٔ JSON برمی‌گرداند. با `indent=None` می‌توان JSON فشرده گرفت. متد `save(path, indent=2)` فایل را با کدگذاری UTF-8 می‌نویسد.
+در صورت نیاز پوشهٔ والد ایجاد می‌شود و محتوا با کدگذاری UTF-8 نوشته می‌شود.
 
-ساختار JSON:
+## رابط خط فرمان
 
-```json
-{
-  "formatted": "123,456",
-  "words": "صد و بیست و سه هزار و چهارصد و پنجاه و شش",
-  "language": "fa",
-  "currency": null
-}
-```
-
-## خط فرمان
-
-اگر فرمان `pnum` در محیط شما در دسترس است، مقدار را مستقیماً به آن بدهید:
+ورودی `pnum` در فایل `pyproject.toml` تنظیم شده است:
 
 ```bash
-pnum 123456
-pnum 12500.75 --currency تومان --mode financial
+pnum 123456 --lang fa
 pnum 123456 --lang en
-pnum 123456 --lang fa --currency تومان --currency-display hide
+pnum 12500.75 --currency dollars --mode financial
+pnum 123456 --currency تومان --currency-display hide
+pnum "one hundred and twenty-three" --from-words --lang en
+pnum "صد و بیست و سه" --from-words --lang fa --currency تومان --format json
+pnum 123456 --lang fa --format json --save result.json
 ```
 
-برای تبدیل حروف به عدد، متن چندکلمه‌ای را داخل کوتیشن قرار دهید و `--from-words` را اضافه کنید:
+گزینه‌های CLI:
 
-```bash
-pnum "صد و بیست و سه هزار و چهارصد و پنجاه و شش" --from-words --lang fa
-pnum "one hundred and twenty three" --from-words --lang en
-pnum "صد و بیست و سه هزار" --from-words --lang fa --currency تومان
-pnum "صد و بیست و سه هزار" --from-words --lang fa --currency تومان --currency-display hide
-```
-
-گزینه‌ها:
-
-| گزینه | کاربرد | مقدار پیش‌فرض |
+| گزینه | توضیح | مقدار پیش‌فرض |
 | --- | --- | --- |
-| `--lang` | زبان خروجی: `fa` یا `en` | `fa` |
-| `--currency` | افزودن نام واحد پول به خروجی (در هر دو جهت تبدیل) | بدون واحد |
-| `--currency-display` | نمایش یا مخفی‌کردن واحد انتخاب‌شده: `show` یا `hide` | `show` |
+| `number` | عدد یا حروف عددی همراه با `--from-words` | الزامی |
+| `--lang` | زبان `fa` یا `en` | `fa` |
+| `--currency` | نام اختیاری واحد پول | `None` |
+| `--currency-display` | حالت `show` یا `hide` | `show` |
 | `--mode` | حالت `normal` یا `financial` | `normal` |
-| `--from-words` | تفسیر ورودی به‌عنوان عددِ نوشته‌شده با حروف | غیرفعال |
-| `--format` | قالب نمایش در خروجی استاندارد: `text` یا `json` | `text` |
-| `--save PATH` | ذخیرهٔ نتیجه به صورت JSON با کدگذاری UTF-8 | ذخیره نمی‌شود |
+| `--from-words` | تبدیل حروف به عدد به‌جای عدد به حروف | غیرفعال |
+| `--format` | قالب متن یا JSON: `text` یا `json` | `text` |
+| `--save PATH` | ذخیرهٔ JSON ساختاریافته با UTF-8 | بدون ذخیره |
 
-نمونهٔ چاپ JSON در ترمینال:
-
-```bash
-pnum 123456 --lang en --format json
-```
-
-نمونهٔ ذخیره در فایل:
+برای مشاهدهٔ راهنمای کامل:
 
 ```bash
-pnum 123456 --lang fa --save result.json
+pnum --help
 ```
 
-`--format` فقط قالب چاپ‌شده در ترمینال را تعیین می‌کند. `--save` مستقل از آن، نتیجهٔ ساخت‌یافته را به صورت JSON ذخیره می‌کند؛ بنابراین می‌توان هر دو گزینه را هم‌زمان استفاده کرد.
+## مدیریت خطا
 
-در حالت `--from-words`، خروجی متنی فقط عدد قالب‌بندی‌شده است. با `--format json` یا `--save PATH`، ورودی، زبان و مقدار تبدیل‌شده در JSON ارائه می‌شوند.
-
-## نمونهٔ FastAPI
+- `InvalidNumberError`: مقدار عددی نامعتبر یا نامحدود.
+- `NumberWordsFormatError`: حروف عددی فارسی یا انگلیسی ناقص یا نامعتبر؛ همراه با راهنمای اصلاح قالب.
+- `TypeError`: انواع پایتون پشتیبانی‌نشده.
+- `ValueError`: زبان، mode یا ترکیب آرگومان‌های نامعتبر.
 
 ```python
-from fastapi import FastAPI
-from persian_number_to_words import number_to_words
+from persian_number_to_words import InvalidNumberError, number_to_words
 
-app = FastAPI()
-
-
-@app.get("/convert/{number}")
-def convert(number: str, lang: str = "fa"):
-    result = number_to_words(number, lang=lang)
-    return result.to_dict()
+try:
+    number_to_words("12abc")
+except InvalidNumberError as error:
+    print(error)
 ```
 
-## استفاده در رابط کاربری
+## عددهای بسیار بزرگ
 
-دو ویجت قابل embed با Tkinter در `persian_number_to_words.widgets` موجود است:
+عددهای بزرگ به گروه‌های سه‌رقمی تقسیم می‌شوند. نام مقیاس‌ها از جدول‌های زبان فارسی و انگلیسی خوانده می‌شوند. پس از تمام شدن مقیاس‌های نام‌گذاری‌شده، fallback قابل‌پیش‌بینیِ نمادین مثل `10^n` استفاده می‌شود.
 
-- `NumberToWordsWidget`: تبدیل عدد به حروف، با حالت `normal` یا `financial`
-- `WordsToNumberWidget`: تبدیل عبارت عددی به عدد قالب‌بندی‌شده
+هیچ سقف ریاضی خودکار برای اندازهٔ عددی تعیین نشده است؛ رفتار عملی به حافظهٔ سیستم و محدودیت‌های پایتون وابسته است.
 
-نمونهٔ قرار دادن هر دو ویجت در tabهای یک برنامه:
+## ویجت‌های Tkinter
+
+دو ویجت اختیاری برای تبدیل در هر جهت با Tkinter در دسترس‌اند:
 
 ```python
 import tkinter as tk
@@ -302,62 +212,42 @@ from tkinter import ttk
 from persian_number_to_words.widgets import NumberToWordsWidget, WordsToNumberWidget
 
 root = tk.Tk()
-root.title("Number converter")
-
 tabs = ttk.Notebook(root)
 tabs.pack(fill="both", expand=True)
 
-number_tab = ttk.Frame(tabs)
-words_tab = ttk.Frame(tabs)
-tabs.add(number_tab, text="عدد به حروف")
-tabs.add(words_tab, text="حروف به عدد")
+number_page = ttk.Frame(tabs)
+words_page = ttk.Frame(tabs)
+tabs.add(number_page, text="عدد به حروف")
+tabs.add(words_page, text="حروف به عدد")
 
-NumberToWordsWidget(
-    number_tab,
-    lang="fa",
-    currency="تومان",
-    show_currency=True,
-    mode="normal",
-    accent_color="#087F8C",
-    background="#F3F7F7",
-    font_family="Segoe UI",
-    style_prefix="InvoiceNumber",
-).pack(fill="both", expand=True)
-
-WordsToNumberWidget(
-    words_tab,
-    lang="fa",
-    currency="تومان",
-    show_currency=True,
-    accent_color="#087F8C",
-    background="#F3F7F7",
-    font_family="Segoe UI",
-    style_prefix="InvoiceWords",
-).pack(fill="both", expand=True)
+NumberToWordsWidget(number_page, lang="fa", currency="تومان").pack(fill="both", expand=True)
+WordsToNumberWidget(words_page, lang="en", currency="dollars").pack(fill="both", expand=True)
 
 root.mainloop()
 ```
 
-هر دو کلاس زبان، واحد پول و وضعیت نمایش واحد را تنظیم‌پذیر دارند؛ ویجت عدد به حروف علاوه بر آن حالت مالی را هم می‌پذیرد. می‌توان `accent_color`، `background`، `surface_color`، `foreground`، `muted_color`، `font_family`، `font_size` و `style_prefix` را برای هماهنگی با برنامه تغییر داد. callback اختیاری `on_result` پس از تبدیل موفق نتیجه را دریافت می‌کند. ویجت‌ها خطا را داخل خود فرم نمایش می‌دهند و دکمهٔ پاک‌کردن و کپی خروجی دارند.
+فیلدهای قابل شخصی‌سازی عبارت‌اند از: `lang`، `currency`، `show_currency`، `mode`، `accent_color`، `background`، `surface_color`، `foreground`، `muted_color`، `font_family`، `font_size`، `style_prefix` و `on_result`.
 
-برای اجرای نمونهٔ کامل با هر دو tab:
+اجرای نمونهٔ کامل:
 
 ```bash
 python examples/tkinter_demo.py
 ```
 
-## اجرای تست‌ها
-
-برای اجرای تست‌ها، از ریشهٔ پروژه اجرا کنید:
+## تست‌ها
 
 ```bash
 pytest
+pytest --cov=persian_number_to_words --cov-report=term-missing
+ruff check .
+ruff format --check .
+python -m build
 ```
 
-## توسعهٔ مقیاس‌های عددی
+## مجوز
 
-نام مرتبه‌های سه‌رقمی در `persian_number_to_words/constants.py` تعریف شده‌اند. برای افزودن نام‌های بیشتر، مقدار متناظر را به هر دو فهرست `SCALES_FA` و `SCALES_EN` اضافه کنید.
+این پروژه با مجوز MIT منتشر شده است. برای جزئیات فایل [LICENSE](LICENSE) را ببینید.
 
-## لایسنس و سازنده
+## سازنده
 
-این پروژه با مجوز MIT منتشر شده است. توسعه‌دهنده: Poriya Delavariyan (`p7deli`).
+Poria Delavariyan

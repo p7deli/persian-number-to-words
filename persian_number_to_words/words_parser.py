@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional
+import re
 import unicodedata
 
 from .constants import (
@@ -37,7 +37,9 @@ class NumberWordsFormatError(ValueError):
 
         reasons = {
             "No number words were provided": (
-                "هیچ واژهٔ عددی وارد نشده است" if self.lang == "fa" else "No number words were provided"
+                "هیچ واژهٔ عددی وارد نشده است"
+                if self.lang == "fa"
+                else "No number words were provided"
             ),
             "A sign must be followed by number words": (
                 "بعد از علامت منفی باید واژه‌های عددی بیاید"
@@ -68,8 +70,9 @@ class NumberWordsFormatError(ValueError):
                 "تبدیل حروف به عدد انجام نشد.\n"
                 f"ورودی: «{self.input_words}»\n"
                 f"دلیل: {self._localized_reason()}\n"
-                "فرمت درست: واژه‌های عددی فارسی را با فاصله بنویسید؛ برای اتصال بخش‌ها «و»، "
-                "برای اعشار «ممیز» و برای عدد منفی «منفی» را به‌کار ببرید.\n"
+                "فرمت درست: واژه‌های عددی فارسی را با فاصله بنویسید؛ "
+                "برای اتصال بخش‌ها «و»، برای اعشار «ممیز» و برای عدد منفی "  # noqa: RUF001
+                "«منفی» را به‌کار ببرید.\n"
                 "نمونهٔ درست: «صد و بیست و سه هزار و چهارصد و پنجاه و شش»\n"
                 "نمونهٔ اعشاری: «یک ممیز صفر پنج»"
             )
@@ -77,7 +80,8 @@ class NumberWordsFormatError(ValueError):
             "Could not convert the number words.\n"
             f"Input: '{self.input_words}'\n"
             f"Reason: {self._localized_reason()}\n"
-            "Correct format: use English number words separated by spaces; use 'point' for decimals "
+            "Correct format: use English number words separated by spaces; "
+            "use 'point' for decimals "
             "and 'minus' for negative numbers.\n"
             "Valid example: 'one hundred twenty three thousand four hundred fifty six'\n"
             "Decimal example: 'one point zero five'"
@@ -85,35 +89,26 @@ class NumberWordsFormatError(ValueError):
 
 
 def _normalize_word(word: str) -> str:
-    return (
-        unicodedata.normalize("NFKC", word)
-        .replace("ي", "ی")
-        .replace("ك", "ک")
-        .replace("\u200c", "")
-        .lower()
-    )
+    normalized = unicodedata.normalize("NFKC", word)
+    normalized = normalized.replace("ي", "ی").replace("ك", "ک")
+    normalized = normalized.replace("‌", " ").replace("-", " ")
+    return " ".join(normalized.lower().split())
 
 
-def _build_word_values(words: Dict[int, str]) -> Dict[str, int]:
-    return {
-        _normalize_word(word): value
-        for value, word in words.items()
-        if word
-    }
+def _build_word_values(words: dict[int, str]) -> dict[str, int]:
+    return {_normalize_word(word): value for value, word in words.items() if word}
 
 
-def _parse_integer(tokens: List[str], lang: str) -> int:
+def _parse_integer(tokens: list[str], lang: str) -> int:
     if lang == "fa":
         small_values = _build_word_values(ONES_FA)
         small_values.update(_build_word_values(TEENS_FA))
-        small_values.update(
-            {_normalize_word(word): value * 10 for value, word in TENS_FA.items()}
-        )
+        small_values.update({_normalize_word(word): value * 10 for value, word in TENS_FA.items()})
         small_values.update(
             {_normalize_word(word): value * 100 for value, word in HUNDREDS_FA.items()}
         )
         scales = {
-            _normalize_word(scale): 1000 ** index
+            _normalize_word(scale): 1000**index
             for index, scale in enumerate(SCALES_FA)
             if index and scale
         }
@@ -122,11 +117,9 @@ def _parse_integer(tokens: List[str], lang: str) -> int:
     else:
         small_values = _build_word_values(ONES_EN)
         small_values.update(_build_word_values(TEENS_EN))
-        small_values.update(
-            {_normalize_word(word): value * 10 for value, word in TENS_EN.items()}
-        )
+        small_values.update({_normalize_word(word): value * 10 for value, word in TENS_EN.items()})
         scales = {
-            _normalize_word(scale): 1000 ** index
+            _normalize_word(scale): 1000**index
             for index, scale in enumerate(SCALES_EN)
             if index and scale
         }
@@ -155,6 +148,17 @@ def _parse_integer(tokens: List[str], lang: str) -> int:
             if current == 0:
                 raise ValueError("A scale word must follow a non-zero number group")
             total += current * scales[token]
+            current = 0
+            recognized = True
+            continue
+        fallback_scale = re.fullmatch(r"(?:10|۱۰)\^([0-9۰-۹]+)", token)  # noqa: RUF001
+        if fallback_scale:
+            if current == 0:
+                raise ValueError("A scale word must follow a non-zero number group")
+            exponent_text = fallback_scale.group(1).translate(
+                str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
+            )
+            total += current * (10 ** int(exponent_text))
             current = 0
             recognized = True
             continue
@@ -189,11 +193,7 @@ def _parse_words(words: str, lang: str) -> str:
         if not fractional_tokens:
             raise ValueError("A decimal marker must be followed by digit words")
         integer_value = _parse_integer(integer_tokens, lang) if integer_tokens else 0
-        digit_words = (
-            _build_word_values(ONES_FA)
-            if lang == "fa"
-            else _build_word_values(ONES_EN)
-        )
+        digit_words = _build_word_values(ONES_FA) if lang == "fa" else _build_word_values(ONES_EN)
         zero_word = _normalize_word("صفر") if lang == "fa" else "zero"
         conjunction = "و" if lang == "fa" else "and"
         fractional_digits = []
@@ -221,7 +221,7 @@ def _parse_words(words: str, lang: str) -> str:
 def words_to_number(
     words: str,
     lang: str = "fa",
-    currency: Optional[str] = None,
+    currency: str | None = None,
     show_currency: bool = True,
 ) -> str:
     """Convert supported Persian or English number words to a formatted numeral."""

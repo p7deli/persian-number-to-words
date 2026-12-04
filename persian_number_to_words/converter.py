@@ -1,10 +1,23 @@
-from decimal import Decimal, ROUND_HALF_UP
-from typing import Union, Literal, Optional
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
+
+from .constants import (
+    HUNDREDS_EN,
+    HUNDREDS_FA,
+    ONES_EN,
+    ONES_FA,
+    SCALES_EN,
+    SCALES_FA,
+    TEENS_EN,
+    TEENS_FA,
+    TENS_EN,
+    TENS_FA,
+)
 from .models import NumberResult
-from .utils import normalize_input, format_number
-from .constants import *
+from .utils import format_number, normalize_input
 
 LangType = Literal["fa", "en"]
+ModeType = Literal["normal", "financial"]
 
 
 def _three_digit_to_words(n: int, lang: LangType):
@@ -41,30 +54,43 @@ def _get_scale_name(index: int, lang: LangType):
         return SCALES[index]
 
     if lang == "fa":
-        return f"۱۰^{index * 3}"
+        return f"۱۰^{index * 3}"  # noqa: RUF001
     return f"10^{index * 3}"
 
 
 def number_to_words(
-    number: Union[int, float, str],
+    number: int | float | str | Decimal,
     lang: LangType = "fa",
-    currency: Optional[str] = None,
-    mode: Literal["normal", "financial"] = "normal",
+    currency: str | None = None,
+    mode: ModeType = "normal",
     show_currency: bool = True,
 ) -> NumberResult:
+    """Convert a finite number to Persian or English words."""
+    if lang not in ("fa", "en"):
+        raise ValueError("lang must be 'fa' or 'en'")
+    if mode not in ("normal", "financial"):
+        raise ValueError("mode must be 'normal' or 'financial'")
+    if not isinstance(show_currency, bool):
+        raise TypeError("show_currency must be a boolean")
+    if currency is not None and not isinstance(currency, str):
+        raise TypeError("currency must be a string or None")
 
-    number = normalize_input(number)
-    formatted = format_number(number)
+    normalized = normalize_input(number)
 
-    negative = False
-    if number < 0:
-        negative = True
-        number = abs(number)
+    negative = normalized < 0
+    absolute = abs(normalized)
 
-    integer_part = int(number)
-    number_text = format(number, "f") if isinstance(number, Decimal) else str(number)
-    _, _, decimal_text = number_text.partition(".")
-    has_decimal = bool(decimal_text and int(decimal_text) != 0)
+    if mode == "financial":
+        if not isinstance(absolute, Decimal):
+            absolute = Decimal(str(absolute))
+        rounded = absolute.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        formatted = format_number(rounded)
+        integer_part = int(rounded)
+        cents = int((rounded - Decimal(integer_part)) * 100)
+    else:
+        formatted = format_number(normalized)
+        integer_part = int(absolute)
+        cents = 0
 
     joiner = " و " if lang == "fa" else " "
     parts = []
@@ -81,38 +107,43 @@ def number_to_words(
 
     words = joiner.join(reversed(parts)) if parts else ("صفر" if lang == "fa" else "zero")
 
-    if mode == "financial" and has_decimal:
-        if isinstance(number, Decimal):
-            decimal_value = int(((number - int(number)) * 100).to_integral_value(rounding=ROUND_HALF_UP))
-        else:
-            decimal_value = int(round((number - int(number)) * 100))
-
-        decimal_words = _three_digit_to_words(decimal_value, lang)
-        currency_text = f" {currency}" if currency and show_currency else ""
+    if mode == "financial":
+        fractional_words = _three_digit_to_words(cents, lang)
         if lang == "fa":
-            words = f"{words}{currency_text} و {decimal_words} ریال"
+            if cents:
+                currency_text = f" {currency}" if currency and show_currency else ""
+                words = f"{words}{currency_text} و {fractional_words} ریال"
+            else:
+                if currency and show_currency:
+                    words = f"{words} {currency}"
         else:
-            words = f"{words}{currency_text} and {decimal_words} cents"
+            if cents:
+                currency_text = f" {currency}" if currency and show_currency else ""
+                words = f"{words}{currency_text} and {fractional_words} cents"
+            else:
+                if currency and show_currency:
+                    words = f"{words} {currency}"
     else:
-        if has_decimal:
+        decimal_text = (
+            format(normalized, "f").partition(".")[2] if isinstance(normalized, Decimal) else ""
+        )
+        if decimal_text:
             if lang == "fa":
                 decimal_words = " ".join(
-                    "صفر" if int(d) == 0 else ONES_FA[int(d)]
-                    for d in decimal_text
+                    "صفر" if int(digit) == 0 else ONES_FA[int(digit)] for digit in decimal_text
                 )
                 words += f" ممیز {decimal_words}"
             else:
                 decimal_words = " ".join(
-                    "zero" if int(d) == 0 else ONES_EN[int(d)]
-                    for d in decimal_text
+                    "zero" if int(digit) == 0 else ONES_EN[int(digit)] for digit in decimal_text
                 )
                 words += f" point {decimal_words}"
 
-    if currency and mode != "financial" and show_currency:
-        words += f" {currency}"
+        if currency and show_currency:
+            words += f" {currency}"
 
     if negative:
-        words = ("منفی " if lang=="fa" else "minus ") + words
+        words = ("منفی " if lang == "fa" else "minus ") + words
 
     return NumberResult(
         formatted=formatted,

@@ -1,10 +1,10 @@
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import ttk
-from typing import Any, Callable, Optional
+from typing import Any
 
 from .converter import number_to_words
 from .words_parser import NumberWordsFormatError, words_to_number
-
 
 _TEXT = {
     "fa": {
@@ -65,7 +65,7 @@ class _ConversionWidget(ttk.Frame):
         master,
         *,
         lang: str = "fa",
-        currency: Optional[str] = None,
+        currency: str | None = None,
         show_currency: bool = True,
         mode: str = "normal",
         accent_color: str = "#087F8C",
@@ -76,7 +76,7 @@ class _ConversionWidget(ttk.Frame):
         font_family: str = "Segoe UI",
         font_size: int = 10,
         style_prefix: str = "PNum",
-        on_result: Optional[Callable[[Any], None]] = None,
+        on_result: Callable[[Any], None] | None = None,
         **kwargs,
     ) -> None:
         if lang not in ("fa", "en"):

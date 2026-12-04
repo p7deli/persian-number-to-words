@@ -1,8 +1,13 @@
 import json
 import sys
+
 import pytest
 
-from persian_number_to_words import NumberWordsFormatError, number_to_words, words_to_number
+from persian_number_to_words import (
+    NumberWordsFormatError,
+    number_to_words,
+    words_to_number,
+)
 from persian_number_to_words.cli import main
 
 
@@ -128,7 +133,10 @@ def test_financial_currency_can_be_hidden_while_fraction_unit_remains():
 
 def test_words_to_number_preserves_decimal_zero_and_negative_sign():
     assert words_to_number("منفی یک هزار و دویست و سه ممیز صفر پنج") == "-1,203.05"
-    assert words_to_number("minus one thousand two hundred three point zero five", lang="en") == "-1,203.05"
+    assert (
+        words_to_number("minus one thousand two hundred three point zero five", lang="en")
+        == "-1,203.05"
+    )
 
 
 def test_number_words_decimal_round_trip_preserves_zero():

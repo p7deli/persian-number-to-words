@@ -6,8 +6,14 @@ from .converter import number_to_words
 from .words_parser import NumberWordsFormatError, words_to_number
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Convert between numbers and number words")
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Convert numbers to Persian/English words or words back to formatted numbers",
+        epilog=(
+            "Examples: pnum 123456 --lang fa | "
+            "pnum 'one hundred twenty three' --from-words --lang en"
+        ),
+    )
     parser.add_argument("number", help="A numeric value or number words")
     parser.add_argument("--lang", choices=("fa", "en"), default="fa")
     parser.add_argument("--currency", default=None)
@@ -57,15 +63,21 @@ def main():
         )
         return
 
-    result = number_to_words(
-        args.number,
-        lang=args.lang,
-        currency=args.currency,
-        mode=args.mode,
-        show_currency=args.currency_display == "show",
-    )
+    try:
+        result = number_to_words(
+            args.number,
+            lang=args.lang,
+            currency=args.currency,
+            mode=args.mode,
+            show_currency=args.currency_display == "show",
+        )
+    except (TypeError, ValueError) as error:
+        parser.error(str(error))
 
     if args.save:
-        result.save(args.save)
+        try:
+            result.save(args.save)
+        except (OSError, ValueError) as error:
+            parser.error(f"Could not save output: {error}")
 
     print(result.to_json() if args.format == "json" else result)

@@ -1,2 +1,0 @@
-[console_scripts]
-pnum = persian_number_to_words.cli:main
